@@ -1,0 +1,25 @@
+{"timestamp": "2026-10-10T00:00:29+05:00", "level": "INFO", "message": "request handled", "path": "/api/orders", "method": "GET", "status": 200, "duration_ms": 606.1, "client_ip": "198.51.100.204"}
+{"timestamp": "2026-10-10T00:01:13+05:00", "level": "INFO", "message": "request handled", "path": "/cart", "method": "GET", "status": 200, "duration_ms": 392.0, "client_ip": "198.51.100.97"}
+{"timestamp": "2026-10-10T00:04:12+05:00", "level": "WARNING", "message": "retrying upstream request", "path": "/cart", "method": "GET", "status": 200, "duration_ms": 162.7, "client_ip": "198.51.100.219"}
+{"timestamp": "2026-10-10T00:04:59+05:00", "level": "WARNING", "message": "retrying upstream request", "path": "/products/165", "method": "GET", "status": 200, "duration_ms": 463.6, "client_ip": "198.51.100.128"}
+{"timestamp": "2026-10-10T00:05:51+05:00", "level": "ERROR", "message": "payment gateway returned 502", "path": "/checkout", "method": "GET", "status": 500, "duration_ms": 519.8, "client_ip": "198.51.100.98"}
+{"timestamp": "2026-10-10T00:06:27+05:00", "level": "INFO", "message": "request handled", "path": "/", "method": "GET", "status": 200, "duration_ms": 153.3, "client_ip": "198.51.100.72"}
+{"timestamp": "2026-10-10T00:07:06+05:00", "level": "INFO", "message": "cache warmed for catalogue", "path": "/", "method": "GET", "status": 200, "duration_ms": 839.8, "client_ip": "198.51.100.175"}
+{"timestamp": "2026-10-10T00:07:41+05:00", "level": "INFO", "message": "request handled", "path": "/api/search", "method": "GET", "status": 200, "duration_ms": 478.4, "client_ip": "198.51.100.181"}
+{"timestamp": "2026-10-10T00:09:53+05:00", "level": "INFO", "message": "request handled", "path": "/about", "method": "GET", "status": 200, "duration_ms": 789.4, "client_ip": "198.51.100.70"}
+{"timestamp": "2026-10-10T00:11:47+05:00", "level": "ERROR", "message": "database connection timed out", "path": "/api/search", "method": "GET", "status": 500, "duration_ms": 598.1, "client_ip": "198.51.100.78"}
+{"timestamp": "2026-10-10T00:14:13+05:00", "level": "INFO", "message": "background job finished", "path": "/api/orders", "method": "GET", "status": 200, "duration_ms": 393.4, "client_ip": "198.51.100.123"}
+{"timestamp": "2026-10-10T00:16:19+05:00", "level": "WARNING", "message": "slow database query took 920 ms", "path": "/", "method": "GET", "status": 200, "duration_ms": 82.2, "client_ip": "198.51.100.172"}
+{"timestamp": "2026-10-10T00:19:46+05:00", "level": "INFO", "message": "request handled", "path": "/api/orders/707", "method": "GET", "status": 200, "duration_ms": 484.0, "client_ip": "198.51.100.115"}
+{"timestamp": "2026-10-10T00:22:36+05:00", "level": "INFO", "message": "request handled", "path": "/", "method": "GET", "status": 200, "duration_ms": 662.5, "client_ip": "198.51.100.199"}
+{"timestamp": "2026-10-10T00:26:26+05:00", "level": "INFO", "message": "background job finished", "path": "/products/511", "method": "GET", "status": 200, "duration_ms": 236.8, "client_ip": "198.51.100.195"}
+{"timestamp": "2026-10-10T00:29:45+05:00", "level": "INFO", "message": "request handled", "path": "/products/90", "method": "GET", "status": 200, "duration_ms": 642.6, "client_ip": "198.51.100.25"}
+{"timestamp": "2026-10-10T00:33:08+05:00", "level": "INFO", "message": "request handled", "path": "/static/app.css", "method": "GET", "status": 200, "duration_ms": 618.1, "client_ip": "198.51.100.149"}
+{"timestamp": "2026-10-10T00:35:11+05:00", "level": "INFO", "message": "request handled", "path": "/checkout", "method": "GET", "status": 200, "duration_ms": 315.6, "client_ip": "198.51.100.49"}
+{"timestamp": "2026-10-10T00:37:48+05:00", "level": "INFO", "message": "request handled", "path": "/reports/export", "method": "GET", "status": 200, "duration_ms": 213.9, "client_ip": "198.51.100.78"}
+{"timestamp": "2026-10-10T00:39:04+05:00", "level": "INFO", "message": "request handled", "path": "/api/orders/843", "method": "GET", "status": 200, "duration_ms": 890.7, "client_ip": "198.51.100.59"}
+{"timestamp": "2026-10-10T00:39:39+05:00", "level": "INFO", "message": "request handled", "path": "/", "method": "GET", "status": 200, "duration_ms": 493.5, "client_ip": "198.51.100.158"}
+{"timestamp": "2026-10-10T00:43:35+05:00", "level": "INFO", "message": "cache warmed for catalogue", "path": "/static/app.css", "method": "GET", "status": 200, "duration_ms": 523.2, "client_ip": "198.51.100.69"}
+{"timestamp": "2026-10-10T00:44:51+05:00", "level": "INFO", "message": "request handled", "path": "/api/orders", "method": "GET", "status": 200, "duration_ms": 10.5, "client_ip": "198.51.100.181"}
+{"timestamp": "2026-10-10T00:46:07+05:00", "level": "INFO", "message": "request handled", "path": "/api/search", "method": "GET", "status": 200, "duration_ms": 385.5, "client_ip": "198.51.100.5"}
+{"timestamp": "2026-10-10T00:47:14+05:00", "level": "INFO", "message": "request handled", "path": "/products", "method": "GET", "status": 200, "duration_ms": 124.8, "client_ip": "198.51.100.149"}

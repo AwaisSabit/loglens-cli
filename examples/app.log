@@ -1,0 +1,6 @@
+2026-10-10 09:00:01,120 INFO app.server: listening on port 8000
+2026-10-10 09:00:04,455 INFO app.worker: background job finished
+2026-10-10 09:01:12,009 WARNING app.db: slow database query took 912 ms
+2026-10-10 09:02:31,770 ERROR app.db: database connection timed out
+2026-10-10 09:02:33,101 ERROR app.api: payment gateway returned 502
+2026-10-10 09:03:05,640 INFO app.server: health check ok
