@@ -76,7 +76,9 @@ loglens slow access.log --path /api --min-duration 500
 loglens summary app.jsonl --level ERROR,CRITICAL --search timeout
 ```
 
-- `--since` / `--until`: ISO dates/datetimes, or shorthand `30m`, `2h`, `7d`, `1w`
+- `--since` / `--until`: ISO dates/datetimes, or shorthand `30m`, `2h`, `7d`, `1w`.
+  Naive times are treated as UTC; add an offset for local time, e.g.
+  `--since "2026-10-10T11:00:00+05:00"`
 - `--level`: comma-separated levels, e.g. `ERROR,CRITICAL`
 - `--status`: exact (`404`), class (`5xx`), range (`500-599`), or a comma list
 - `--path`, `--path-regex`, `--method`, `--ip`, `--search`, `--min-duration`

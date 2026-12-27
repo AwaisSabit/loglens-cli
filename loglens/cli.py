@@ -33,7 +33,8 @@ def _add_common(parser: argparse.ArgumentParser) -> None:
                         help="log files to read ('-' for stdin, .gz supported)")
     parser.add_argument("--since", metavar="WHEN",
                         help="only records at/after WHEN (2026-10-10, "
-                             "'2026-10-10 13:00', or shorthand 2h / 7d)")
+                             "'2026-10-10 13:00', or shorthand 2h / 7d; "
+                             "naive times are UTC, add +05:00 for local)")
     parser.add_argument("--until", metavar="WHEN",
                         help="only records at/before WHEN (same formats as --since)")
     parser.add_argument("--level", metavar="LEVELS",
