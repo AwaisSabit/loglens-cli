@@ -64,7 +64,7 @@ def generate_access_lines(count: int = 1200, seed: int = 42) -> list[str]:
             path += f"?page={rng.randint(1, 9)}"
         method = "POST" if route in ("/checkout", "/api/orders") and rng.random() < 0.7 else "GET"
         roll = rng.random()
-        if route == "/api/orders" and 15 <= moment.hour < 16 and roll < 0.45:
+        if route == "/api/orders" and 11 <= moment.hour < 12 and roll < 0.45:
             status = 500  # an incident hour on one endpoint
         elif roll < 0.82:
             status = 200
