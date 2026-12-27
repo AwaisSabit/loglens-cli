@@ -99,6 +99,13 @@ def _pick(data: dict, field: str):
     return None
 
 
+def _as_aware(moment: datetime | None) -> datetime | None:
+    """Naive timestamps are treated as UTC so mixed-format runs compare."""
+    if moment is not None and moment.tzinfo is None:
+        return moment.replace(tzinfo=timezone.utc)
+    return moment
+
+
 def parse_timestamp_value(value) -> datetime | None:
     """Parse ISO-8601 strings, epoch seconds/millis, and common formats."""
     if value is None:
@@ -116,13 +123,13 @@ def parse_timestamp_value(value) -> datetime | None:
         return None
     candidate = text.replace("Z", "+00:00") if text.endswith("Z") else text
     try:
-        return datetime.fromisoformat(candidate)
+        return _as_aware(datetime.fromisoformat(candidate))
     except ValueError:
         pass
     for fmt in ("%Y-%m-%d %H:%M:%S,%f", "%Y-%m-%d %H:%M:%S.%f",
                 "%Y-%m-%d %H:%M:%S", "%Y/%m/%d %H:%M:%S", "%d/%b/%Y:%H:%M:%S %z"):
         try:
-            return datetime.strptime(text, fmt)
+            return _as_aware(datetime.strptime(text, fmt))
         except ValueError:
             continue
     return None
