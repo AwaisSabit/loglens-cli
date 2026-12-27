@@ -14,7 +14,15 @@ from .filters import FilterError, FilterSpec, apply_filters
 from .models import ParseStats
 from .reader import InputError, load_records
 from .render import render
-from .reports import errors_report, status_report, summary_report
+from .reports import (
+    anomalies_report,
+    errors_report,
+    slow_report,
+    status_report,
+    summary_report,
+    timeline_report,
+    traffic_report,
+)
 from .sample import write_samples
 from .stats import error_rate
 
@@ -72,6 +80,30 @@ def build_parser() -> argparse.ArgumentParser:
     _add_common(p)
     p = sub.add_parser("errors", help="top error messages and paths")
     _add_common(p)
+
+    p = sub.add_parser("traffic", help="requests per period, top paths/IPs/agents")
+    _add_common(p)
+    p.add_argument("--by", choices=("hour", "day", "minute"), default="hour",
+                   help="period size for the bar chart (default hour)")
+    p.add_argument("--exact-paths", action="store_true",
+                   help="do not group /users/123 into /users/:id")
+
+    p = sub.add_parser("slow", help="slowest endpoints by p95 response time")
+    _add_common(p)
+    p.add_argument("--min-count", type=int, default=3, metavar="N",
+                   help="minimum timed requests per endpoint (default 3)")
+    p.add_argument("--exact-paths", action="store_true",
+                   help="do not group /users/123 into /users/:id")
+
+    p = sub.add_parser("timeline", help="busiest minute and longest quiet gaps")
+    _add_common(p)
+
+    p = sub.add_parser("anomalies", help="traffic/error spikes vs rolling baseline")
+    _add_common(p)
+    p.add_argument("--window", type=int, default=6, metavar="HOURS",
+                   help="baseline window in hours (default 6)")
+    p.add_argument("--factor", type=float, default=3.0, metavar="X",
+                   help="spike threshold as a multiple of baseline (default 3)")
 
     p = sub.add_parser("sample", help="write sample logs to try LogLens instantly")
     p.add_argument("directory", nargs="?", default="sample-logs",
@@ -131,6 +163,16 @@ def main(argv=None) -> int:
         report = status_report(records, top=args.top)
     elif args.command == "errors":
         report = errors_report(records, top=args.top)
+    elif args.command == "traffic":
+        report = traffic_report(records, top=args.top, granularity=args.by,
+                                normalise=not args.exact_paths)
+    elif args.command == "slow":
+        report = slow_report(records, top=args.top, min_count=args.min_count,
+                             normalise=not args.exact_paths)
+    elif args.command == "timeline":
+        report = timeline_report(records, top=args.top)
+    elif args.command == "anomalies":
+        report = anomalies_report(records, window=args.window, factor=args.factor)
     else:  # pragma: no cover - argparse limits the choices
         parser.print_help()
         return 1
