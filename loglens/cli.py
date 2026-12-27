@@ -10,6 +10,7 @@ import argparse
 import sys
 
 from . import __version__
+from .config import ConfigError, load_config
 from .filters import FilterError, FilterSpec, apply_filters
 from .models import ParseStats
 from .reader import InputError, load_records
@@ -49,16 +50,18 @@ def _add_common(parser: argparse.ArgumentParser) -> None:
                         help="only records whose message/path/raw line contains TEXT")
     parser.add_argument("--min-duration", type=float, metavar="MS",
                         help="only records at least MS milliseconds long")
-    parser.add_argument("--top", type=int, default=10, metavar="N",
+    parser.add_argument("--top", type=int, default=None, metavar="N",
                         help="how many rows top lists show (default 10)")
     parser.add_argument("--format", choices=("table", "json", "csv", "markdown"),
-                        default="table", help="output format (default table)")
+                        default=None, help="output format (default table)")
     parser.add_argument("--output", metavar="FILE",
                         help="write the report to FILE instead of stdout")
     parser.add_argument("--no-colour", action="store_true",
                         help="never colourise output (colour is TTY-only anyway)")
     parser.add_argument("--show-unparsed", action="store_true",
                         help="show sample lines that could not be parsed")
+    parser.add_argument("--config", metavar="FILE",
+                        help="TOML defaults file (default: ./loglens.toml if present)")
     parser.add_argument("--fail-on-error-rate", type=float, metavar="PCT",
                         help="exit 2 if the error rate exceeds PCT percent")
 
@@ -149,6 +152,17 @@ def main(argv=None) -> int:
             print(f"Wrote {path}")
         print(f"\nTry:  loglens summary {written[0]}")
         return 0
+    try:
+        defaults = load_config(args.config)
+    except ConfigError as exc:
+        print(f"loglens: {exc}", file=sys.stderr)
+        return 1
+    if args.top is None:
+        args.top = defaults.get("top", 10)
+    if args.format is None:
+        args.format = defaults.get("format", "table")
+    if defaults.get("no_colour"):
+        args.no_colour = True
     try:
         records, stats = _load_filtered(args)
     except (InputError, FilterError) as exc:
