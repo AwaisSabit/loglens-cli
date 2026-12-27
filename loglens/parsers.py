@@ -168,3 +168,94 @@ def parse_json_log(line: str) -> LogRecord | None:
         message=_pick(data, "message"),
         extra={k: v for k, v in data.items()},
     )
+
+
+# ---------------------------------------------------------------------------
+# Python logging default format and a generic timestamp + level fallback.
+# ---------------------------------------------------------------------------
+
+# 2026-10-10 13:55:36,123 INFO app.worker: job finished
+# 2026-10-10 13:55:36 [ERROR] app.worker - database is down
+_PYTHON_LOG = re.compile(
+    r"^(?P<time>\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}(?:[.,]\d+)?)"
+    r"\s+\[?(?P<level>DEBUG|INFO|WARNING|WARN|ERROR|CRITICAL|FATAL)\]?"
+    r"\s+(?P<logger>[\w.\-]+)?\s*[:\-]?\s*(?P<message>.*)$"
+)
+
+# 10/Oct/2026:13:55:36 ERROR something happened
+# [2026-10-10T13:55:36] WARN disk almost full
+_GENERIC = re.compile(
+    r"^\[?(?P<time>\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:[+-]\d{2}:?\d{2}|Z)?"
+    r"|\d{2}/[A-Za-z]{3}/\d{4}:\d{2}:\d{2}:\d{2}(?: [+-]\d{4})?)\]?"
+    r"\s+\[?(?P<level>DEBUG|INFO|WARNING|WARN|ERROR|CRITICAL|FATAL|ERR)\]?"
+    r"[:\-]?\s+(?P<message>.+)$"
+)
+
+_STATUS_IN_MESSAGE = re.compile(r"\b([1-5]\d{2})\b")
+
+
+def parse_python_log(line: str) -> LogRecord | None:
+    """Parse Python's default logging format."""
+    match = _PYTHON_LOG.match(line.strip())
+    if not match:
+        return None
+    parts = match.groupdict()
+    return LogRecord(
+        timestamp=parse_timestamp_value(parts["time"]),
+        level=normalise_level(parts["level"]),
+        message=parts["message"].strip() or None,
+        extra={"logger": parts.get("logger")},
+    )
+
+
+def parse_generic(line: str) -> LogRecord | None:
+    """Fallback: a timestamp, a level word, then free text."""
+    match = _GENERIC.match(line.strip())
+    if not match:
+        return None
+    parts = match.groupdict()
+    message = parts["message"].strip()
+    return LogRecord(
+        timestamp=parse_timestamp_value(parts["time"]),
+        level=normalise_level(parts["level"]),
+        message=message or None,
+    )
+
+
+_PARSERS = (parse_json_log, parse_access_log, parse_python_log, parse_generic)
+
+
+def parse_line(line: str) -> LogRecord | None:
+    """Try every known format; return None when nothing matches.
+
+    Returning None is a first-class outcome: the caller counts the line
+    as unparsed instead of silently dropping it.
+    """
+    if not line.strip():
+        return None
+    for parser in _PARSERS:
+        record = parser(line)
+        if record is not None:
+            record.raw = line.rstrip("\n")
+            return record
+    return None
+
+
+def detect_format(lines) -> str:
+    """Name the dominant format among sample lines, for display."""
+    counts = {"json": 0, "access": 0, "python": 0, "generic": 0, "unknown": 0}
+    for line in lines:
+        if not line.strip():
+            continue
+        if parse_json_log(line):
+            counts["json"] += 1
+        elif parse_access_log(line):
+            counts["access"] += 1
+        elif parse_python_log(line):
+            counts["python"] += 1
+        elif parse_generic(line):
+            counts["generic"] += 1
+        else:
+            counts["unknown"] += 1
+    best = max(counts, key=counts.get)
+    return best if counts[best] else "unknown"
