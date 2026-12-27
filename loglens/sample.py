@@ -56,7 +56,7 @@ def generate_access_lines(count: int = 1200, seed: int = 42) -> list[str]:
     moment = start
     for index in range(count):
         # A busy lunch hour: compress gaps between 13:00 and 14:00.
-        gap = rng.randint(2, 20) if moment.hour == 13 else rng.randint(15, 90)
+        gap = rng.randint(2, 20) if moment.hour == 13 else rng.randint(25, 85)
         moment += timedelta(seconds=gap)
         route = _weighted_path(rng)
         path = _concrete(route, rng)
