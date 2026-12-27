@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "loglens-cli"
+version = "1.0.0"
+description = "A fast, dependency-free command line log analyser for access and application logs"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Awais Sabit" }]
+keywords = ["logs", "cli", "apache", "nginx", "json", "analysis"]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[project.scripts]
+loglens = "loglens.cli:main"
+
+[tool.setuptools]
+packages = ["loglens"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
