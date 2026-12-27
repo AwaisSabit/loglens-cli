@@ -119,3 +119,44 @@ def errors_report(records, top: int = 10) -> dict:
         "columns": ["Count", "Message", "First seen", "Last seen"],
         "rows": rows,
     }
+
+
+def _bucket_key(moment, granularity: str) -> str:
+    if granularity == "day":
+        return moment.strftime("%Y-%m-%d")
+    if granularity == "minute":
+        return moment.strftime("%Y-%m-%d %H:%M")
+    return moment.strftime("%Y-%m-%d %H:00")
+
+
+def traffic_report(records, top: int = 10, granularity: str = "hour",
+                   normalise: bool = True) -> dict:
+    buckets = Counter(
+        _bucket_key(r.timestamp, granularity) for r in records if r.timestamp
+    )
+    series = sorted(buckets.items())
+    path_of = normalise_path if normalise else strip_query
+    total_bytes = sum(r.bytes_sent or 0 for r in records)
+    return {
+        "title": "Traffic",
+        "granularity": granularity,
+        "total_records": len(records),
+        "total_bytes": total_bytes,
+        "total_bytes_human": human_bytes(total_bytes),
+        "per_period": [{"period": label, "count": count} for label, count in series],
+        "top_paths": [
+            {"path": path, "count": count}
+            for path, count in top_counts((path_of(r.path) for r in records), top)
+        ],
+        "top_ips": [
+            {"ip": ip, "count": count}
+            for ip, count in top_counts((r.client_ip for r in records), top)
+        ],
+        "top_user_agents": [
+            {"user_agent": ua, "count": count}
+            for ua, count in top_counts((r.user_agent for r in records), top)
+        ],
+        "columns": ["Period", "Requests", ""],
+        "rows": [[label, count, ""] for label, count in series],
+        "bar": True,
+    }
