@@ -198,3 +198,69 @@ def slow_report(records, top: int = 10, min_count: int = 1,
         "rows": [[e["path"], e["count"], e["avg_ms"], e["p50_ms"],
                   e["p95_ms"], e["p99_ms"], e["max_ms"]] for e in entries],
     }
+
+
+def timeline_report(records, top: int = 10) -> dict:
+    """Busiest minute and the longest quiet gaps between records."""
+    stamps = sorted(r.timestamp for r in records if r.timestamp)
+    per_minute = Counter(_bucket_key(s, "minute") for s in stamps)
+    busiest = per_minute.most_common(1)
+    gaps = []
+    for earlier, later in zip(stamps, stamps[1:]):
+        seconds = (later - earlier).total_seconds()
+        if seconds > 0:
+            gaps.append({
+                "from": _iso(earlier), "to": _iso(later),
+                "seconds": int(seconds),
+                "human": str(timedelta(seconds=int(seconds))),
+            })
+    gaps.sort(key=lambda g: -g["seconds"])
+    return {
+        "title": "Timeline",
+        "first_seen": _iso(stamps[0]) if stamps else None,
+        "last_seen": _iso(stamps[-1]) if stamps else None,
+        "busiest_minute": (
+            {"minute": busiest[0][0], "count": busiest[0][1]} if busiest else None
+        ),
+        "quiet_gaps": gaps[:top],
+        "columns": ["Quiet from", "Quiet until", "Gap"],
+        "rows": [[g["from"], g["to"], g["human"]] for g in gaps[:top]],
+    }
+
+
+def anomalies_report(records, window: int = 6, factor: float = 3.0) -> dict:
+    """Hourly traffic and error spikes versus a rolling baseline.
+
+    A spike is an hour at least ``factor`` times the mean of the
+    previous ``window`` hours (and at least 5 events), so the rule is
+    plain enough to explain in one sentence and tune from the CLI.
+    """
+    traffic = Counter()
+    errors = Counter()
+    for record in records:
+        if not record.timestamp:
+            continue
+        hour = _bucket_key(record.timestamp, "hour")
+        traffic[hour] += 1
+        if record.is_error:
+            errors[hour] += 1
+    hours = sorted(traffic)
+    traffic_series = [(h, traffic[h]) for h in hours]
+    error_series = [(h, errors.get(h, 0)) for h in hours]
+    traffic_spikes = find_spikes(traffic_series, window, factor, minimum=5)
+    error_spikes = find_spikes(error_series, window, factor, minimum=5)
+    rows = (
+        [["traffic", s["label"], s["value"], s["baseline"], f'{s["multiple"]}x']
+         for s in traffic_spikes]
+        + [["errors", s["label"], s["value"], s["baseline"], f'{s["multiple"]}x']
+           for s in error_spikes]
+    )
+    return {
+        "title": "Anomalies",
+        "rule": (f"an hour at least {factor}x the mean of the previous "
+                 f"{window} hours, and at least 5 events"),
+        "traffic_spikes": traffic_spikes,
+        "error_spikes": error_spikes,
+        "columns": ["Kind", "Hour", "Value", "Baseline mean", "Multiple"],
+        "rows": rows,
+    }
