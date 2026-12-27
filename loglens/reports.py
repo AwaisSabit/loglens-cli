@@ -83,3 +83,39 @@ def status_report(records, top: int = 10) -> dict:
         "columns": ["Status", "Count", "Share"],
         "rows": rows,
     }
+
+
+def errors_report(records, top: int = 10) -> dict:
+    """Top error messages and paths, with first/last seen per message."""
+    errors = [r for r in records if r.is_error]
+    grouped: dict[str, list] = defaultdict(list)
+    for record in errors:
+        key = (record.message or "(no message)").strip()[:160]
+        grouped[key].append(record)
+    ranked = sorted(grouped.items(), key=lambda item: -len(item[1]))[:top]
+    rows = []
+    detail = []
+    for message, group in ranked:
+        first, last = _time_range(group)
+        rows.append([len(group), message, _iso(first) or "-", _iso(last) or "-"])
+        detail.append({
+            "message": message, "count": len(group),
+            "first_seen": _iso(first), "last_seen": _iso(last),
+        })
+    return {
+        "title": "Errors",
+        "total_errors": len(errors),
+        "error_rate_pct": round(error_rate(records), 2),
+        "top_messages": detail,
+        "top_error_paths": [
+            {"path": path, "count": count}
+            for path, count in top_counts(
+                (normalise_path(r.path) for r in errors), top)
+        ],
+        "top_error_statuses": [
+            {"status": status, "count": count}
+            for status, count in top_counts((r.status for r in errors), top)
+        ],
+        "columns": ["Count", "Message", "First seen", "Last seen"],
+        "rows": rows,
+    }
