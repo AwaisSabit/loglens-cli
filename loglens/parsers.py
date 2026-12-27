@@ -70,3 +70,101 @@ def parse_access_log(line: str) -> LogRecord | None:
         message=f'{parts["method"]} {parts["path"]}',
         extra={"referer": parts.get("referer"), "user": parts.get("user")},
     )
+
+
+# ---------------------------------------------------------------------------
+# JSON-lines logs. Key names vary wildly between frameworks, so each field
+# accepts a list of common aliases.
+# ---------------------------------------------------------------------------
+
+_ALIASES = {
+    "timestamp": ("timestamp", "time", "ts", "@timestamp", "datetime", "date", "asctime"),
+    "level": ("level", "severity", "levelname", "lvl", "priority"),
+    "message": ("message", "msg", "event", "text"),
+    "method": ("method", "request_method", "http_method", "verb"),
+    "path": ("path", "url", "request_path", "uri", "endpoint", "route"),
+    "status": ("status", "status_code", "code", "http_status", "response_status"),
+    "bytes_sent": ("bytes", "bytes_sent", "size", "content_length", "body_bytes_sent"),
+    "duration_ms": ("duration_ms", "duration", "response_time", "elapsed_ms",
+                    "request_time", "latency_ms", "took_ms"),
+    "client_ip": ("client_ip", "ip", "remote_addr", "remote_ip", "client"),
+    "user_agent": ("user_agent", "ua", "agent", "http_user_agent"),
+}
+
+
+def _pick(data: dict, field: str):
+    for key in _ALIASES[field]:
+        if key in data and data[key] not in (None, ""):
+            return data[key]
+    return None
+
+
+def parse_timestamp_value(value) -> datetime | None:
+    """Parse ISO-8601 strings, epoch seconds/millis, and common formats."""
+    if value is None:
+        return None
+    if isinstance(value, (int, float)):
+        seconds = float(value)
+        if seconds > 1e11:  # milliseconds since epoch
+            seconds /= 1000.0
+        try:
+            return datetime.fromtimestamp(seconds, tz=timezone.utc)
+        except (OverflowError, OSError, ValueError):
+            return None
+    text = str(value).strip()
+    if not text:
+        return None
+    candidate = text.replace("Z", "+00:00") if text.endswith("Z") else text
+    try:
+        return datetime.fromisoformat(candidate)
+    except ValueError:
+        pass
+    for fmt in ("%Y-%m-%d %H:%M:%S,%f", "%Y-%m-%d %H:%M:%S.%f",
+                "%Y-%m-%d %H:%M:%S", "%Y/%m/%d %H:%M:%S", "%d/%b/%Y:%H:%M:%S %z"):
+        try:
+            return datetime.strptime(text, fmt)
+        except ValueError:
+            continue
+    return None
+
+
+def parse_json_log(line: str) -> LogRecord | None:
+    """Parse one JSON object per line, with flexible key names.
+
+    ``duration``/``response_time`` values under 60 are treated as seconds
+    (the Nginx/Gunicorn convention) unless the key name says ``_ms``.
+    """
+    text = line.strip()
+    if not text.startswith("{"):
+        return None
+    try:
+        data = json.loads(text)
+    except (json.JSONDecodeError, ValueError):
+        return None
+    if not isinstance(data, dict):
+        return None
+
+    duration = _to_float(_pick(data, "duration_ms"))
+    if duration is not None:
+        key_used = next((k for k in _ALIASES["duration_ms"] if k in data), "")
+        if not key_used.endswith("_ms") and duration < 60:
+            duration *= 1000.0
+
+    status = _to_int(_pick(data, "status"))
+    level = normalise_level(_pick(data, "level"))
+    if level is None and status is not None:
+        level = "ERROR" if status >= 500 else "INFO"
+    method = _pick(data, "method")
+    return LogRecord(
+        timestamp=parse_timestamp_value(_pick(data, "timestamp")),
+        level=level,
+        method=str(method).upper() if method else None,
+        path=_pick(data, "path"),
+        status=status,
+        bytes_sent=_to_int(_pick(data, "bytes_sent")),
+        duration_ms=duration,
+        client_ip=_pick(data, "client_ip"),
+        user_agent=_pick(data, "user_agent"),
+        message=_pick(data, "message"),
+        extra={k: v for k, v in data.items()},
+    )
