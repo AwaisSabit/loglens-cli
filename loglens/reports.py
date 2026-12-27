@@ -160,3 +160,41 @@ def traffic_report(records, top: int = 10, granularity: str = "hour",
         "rows": [[label, count, ""] for label, count in series],
         "bar": True,
     }
+
+
+def slow_report(records, top: int = 10, min_count: int = 1,
+                normalise: bool = True) -> dict:
+    """Slowest endpoints by p95, with avg/p50/p99/max and counts.
+
+    Endpoints need at least ``min_count`` timed requests so a single
+    freak request does not top the list unless the user asks for it.
+    """
+    grouped: dict[str, list[float]] = defaultdict(list)
+    path_of = normalise_path if normalise else strip_query
+    for record in records:
+        if record.duration_ms is None or not record.path:
+            continue
+        grouped[path_of(record.path)].append(record.duration_ms)
+    entries = []
+    for path, durations in grouped.items():
+        if len(durations) < min_count:
+            continue
+        entries.append({
+            "path": path,
+            "count": len(durations),
+            "avg_ms": round(mean(durations), 1),
+            "p50_ms": round(percentile(durations, 50), 1),
+            "p95_ms": round(percentile(durations, 95), 1),
+            "p99_ms": round(percentile(durations, 99), 1),
+            "max_ms": round(max(durations), 1),
+        })
+    entries.sort(key=lambda e: (-e["p95_ms"], -e["count"]))
+    entries = entries[:top]
+    return {
+        "title": "Slowest endpoints (by p95)",
+        "timed_records": sum(len(v) for v in grouped.values()),
+        "endpoints": entries,
+        "columns": ["Path", "Count", "Avg ms", "p50 ms", "p95 ms", "p99 ms", "Max ms"],
+        "rows": [[e["path"], e["count"], e["avg_ms"], e["p50_ms"],
+                  e["p95_ms"], e["p99_ms"], e["max_ms"]] for e in entries],
+    }
